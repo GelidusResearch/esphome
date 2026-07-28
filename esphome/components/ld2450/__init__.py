@@ -2,7 +2,7 @@ from esphome import automation
 import esphome.codegen as cg
 from esphome.components import uart
 import esphome.config_validation as cv
-from esphome.const import CONF_ID, CONF_ON_DATA, CONF_THROTTLE
+from esphome.const import CONF_ID, CONF_ON_DATA, CONF_THROTTLE, CONF_VARIANT
 
 AUTO_LOAD = ["ld24xx"]
 DEPENDENCIES = ["uart"]
@@ -15,10 +15,17 @@ LD2450Component = ld2450_ns.class_("LD2450Component", cg.Component, uart.UARTDev
 
 CONF_LD2450_ID = "ld2450_id"
 
+Variant = ld2450_ns.enum("Variant")
+VARIANTS = {
+    "LD2450": Variant.VARIANT_LD2450,
+    "LD2453": Variant.VARIANT_LD2453,
+}
+
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(LD2450Component),
+            cv.Optional(CONF_VARIANT, default="LD2450"): cv.enum(VARIANTS, upper=True),
             cv.Optional(CONF_THROTTLE): cv.invalid(
                 f"{CONF_THROTTLE} has been removed; use per-sensor filters, instead"
             ),
@@ -53,4 +60,5 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
+    cg.add(var.set_variant(config[CONF_VARIANT]))
     await automation.build_callback_automations(var, config, _CALLBACK_AUTOMATIONS)

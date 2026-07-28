@@ -184,15 +184,25 @@ void LD2450Component::setup() {
 }
 
 void LD2450Component::dump_config() {
-  char mac_s[18];
   char version_s[20];
-  const char *mac_str = ld24xx::format_mac_str(this->mac_address_, mac_s);
   ld24xx::format_version_str(this->version_, version_s);
-  ESP_LOGCONFIG(TAG,
-                "LD2450:\n"
-                "  Firmware version: %s\n"
-                "  MAC address: %s",
-                version_s, mac_str);
+  const char *variant_str = (this->variant_ == VARIANT_LD2453) ? "LD2453" : "LD2450";
+  if (this->variant_ == VARIANT_LD2453) {
+    ESP_LOGCONFIG(TAG,
+                  "LD2450:\n"
+                  "  Variant: %s\n"
+                  "  Firmware version: %s",
+                  variant_str, version_s);
+  } else {
+    char mac_s[18];
+    const char *mac_str = ld24xx::format_mac_str(this->mac_address_, mac_s);
+    ESP_LOGCONFIG(TAG,
+                  "LD2450:\n"
+                  "  Variant: %s\n"
+                  "  Firmware version: %s\n"
+                  "  MAC address: %s",
+                  variant_str, version_s, mac_str);
+  }
 #ifdef USE_BINARY_SENSOR
   ESP_LOGCONFIG(TAG, "Binary Sensors:");
   LOG_BINARY_SENSOR("  ", "MovingTarget", this->moving_target_binary_sensor_);
@@ -380,9 +390,13 @@ void LD2450Component::process_zone_() {
 void LD2450Component::read_all_info() {
   this->set_config_mode_(true);
   this->get_version_();
-  this->get_mac_();
+  if (this->variant_ != VARIANT_LD2453) {
+    this->get_mac_();
+  }
   this->query_target_tracking_mode_();
-  this->query_zone_();
+  if (this->variant_ != VARIANT_LD2453) {
+    this->query_zone_();
+  }
   this->set_config_mode_(false);
 #ifdef USE_SELECT
   if (this->baud_rate_select_ != nullptr) {
@@ -396,6 +410,9 @@ void LD2450Component::read_all_info() {
 
 // Read zone info from LD2450 buffer
 void LD2450Component::query_zone_info() {
+  if (this->variant_ == VARIANT_LD2453) {
+    return;
+  }
   this->set_config_mode_(true);
   this->query_zone_();
   this->set_config_mode_(false);

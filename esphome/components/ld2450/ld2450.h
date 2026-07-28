@@ -43,6 +43,11 @@ static constexpr uint8_t MAX_LINE_LENGTH = 45;
 static constexpr uint8_t MAX_TARGETS = 3;  // Max 3 Targets in LD2450
 static constexpr uint8_t MAX_ZONES = 3;    // Max 3 Zones in LD2450
 
+enum Variant : uint8_t {
+  VARIANT_LD2450 = 0,  // Full-featured: Bluetooth, zone configuration
+  VARIANT_LD2453 = 1,  // Reduced: no Bluetooth, no zone configuration
+};
+
 enum Direction : uint8_t {
   DIRECTION_APPROACHING = 0,
   DIRECTION_MOVING_AWAY = 1,
@@ -110,6 +115,7 @@ class LD2450Component : public Component, public uart::UARTDevice {
   void setup() override;
   void dump_config() override;
   void loop() override;
+  void set_variant(Variant variant) { this->variant_ = variant; }
   void set_presence_timeout();
   void read_all_info();
   void query_zone_info();
@@ -164,6 +170,7 @@ class LD2450Component : public Component, public uart::UARTDevice {
   bool get_timeout_status_(uint32_t check_millis);
   void count_targets_in_zone_(const Zone &zone, uint8_t &still, uint8_t &moving);
 
+  Variant variant_{VARIANT_LD2450};
   uint32_t presence_millis_ = 0;
   uint32_t still_presence_millis_ = 0;
   uint32_t moving_presence_millis_ = 0;
